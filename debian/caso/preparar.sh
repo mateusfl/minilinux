@@ -1,6 +1,6 @@
 #!/bin/bash
-# Roda DENTRO do Ubuntu, no build (chamado por install-packages.sh, depois do
-# apt, quando o zip já existe). Prepara o que ubuntu/caso/gerar.ts deixou em
+# Roda DENTRO do Debian, no build (chamado por install-packages.sh, depois do
+# apt, quando o zip já existe). Prepara o que debian/caso/gerar.ts deixou em
 # /var/tmp/mini-linux/caso:
 #   - os suspeitos viram usuários do sistema (o nível 14 usa su augusto);
 #   - o baú do sótão vira bau.zip com mala.tar.gz dentro (nível 15);

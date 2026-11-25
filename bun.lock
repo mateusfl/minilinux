@@ -8,16 +8,14 @@
         "@wterm/dom": "^0.5.10",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "unkernel": "^0.1.0-261116-447d26f",
+        "unkernel": "0.2.0-261125-cec0a49",
+        "wland": "0.1.0-261124-3c987e5",
       },
       "devDependencies": {
         "@types/bun": "^1.4.4",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
         "typescript": "^7.0.2",
-      },
-      "peerDependencies": {
-        "typescript": "^7",
       },
     },
   },
@@ -88,6 +86,8 @@
 
     "undici-types": ["undici-types@8.9.0", "", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
 
-    "unkernel": ["unkernel@0.1.0-261116-447d26f", "", { "bin": { "unkernel": "dist/cli.mjs" } }, "sha512-Y/aB4mjkW7JF9gnDanZu3FDVucx7ei2YZvDn6LIijTTfkB5v9+tFVwODzWsoE6BGHVFSYTorHXVOhZmEbDNX/A=="],
+    "unkernel": ["unkernel@0.2.0-261125-cec0a49", "", { "bin": { "unkernel": "dist/cli.mjs" } }, "sha512-fnQeEOoD4RbFVOLpGMIJohe3Ip7g7+OGDA+ffDgSH+Nnyfs/XNWyRDd8JrsjBhjYGZjhRJt3QCBvuvjVtzYBTQ=="],
+
+    "wland": ["wland@0.1.0-261124-3c987e5", "", { "bin": { "wland": "dist/cli.mjs" } }, "sha512-Nh/LPs0VPi1WPj2pw4gWXyc8gfd7DdTicNv1Maf8tTjv3c0inpxW3RW1JvxWaJCqwDlr6nxVTJXojT8avAjjyA=="],
   }
 }

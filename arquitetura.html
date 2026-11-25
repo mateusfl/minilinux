@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arquitetura — mini-linux (Debian + Wayland)</title>
+  <style>
+    :root {
+      --page-bg: #f6f7f9;
+      --card-bg: #ffffff;
+      --fg: #14171a;
+      --muted: #5c6670;
+      --line: #d4dbe2;
+      --surface: #f1f4f8;
+      --surface-alt: #e8eef5;
+      --accent: #0f7a3d;
+      --radius: 10px;
+      --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+
+      /* Tokens do Pele (fundo opaco igual ao card para autonumber) */
+      --pele-bg: var(--card-bg);
+      --pele-fg: var(--fg);
+      --pele-muted: var(--muted);
+      --pele-line: #8f9aa6;
+      --pele-surface: var(--surface);
+      --pele-surface-alt: var(--surface-alt);
+      --pele-border: #c5cfd9;
+      --pele-accent: var(--accent);
+      --pele-font: var(--sans);
+      --pele-radius: 8px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page-bg: #08090b;
+        --card-bg: #111317;
+        --fg: #eceff4;
+        --muted: #9aa3b0;
+        --line: #232830;
+        --surface: #181c22;
+        --surface-alt: #1f252e;
+        --accent: #45d483;
+
+        --pele-bg: var(--card-bg);
+        --pele-fg: var(--fg);
+        --pele-muted: var(--muted);
+        --pele-line: #6b7687;
+        --pele-surface: var(--surface);
+        --pele-surface-alt: var(--surface-alt);
+        --pele-border: #2f3744;
+        --pele-accent: var(--accent);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      background: var(--page-bg);
+      color: var(--fg);
+      font-family: var(--sans);
+      line-height: 1.6;
+    }
+
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+
+    header.top {
+      margin-bottom: 36px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    .kicker {
+      font: 600 12px var(--mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 30px;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+      max-width: 72ch;
+    }
+
+    section {
+      margin: 40px 0;
+    }
+    h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      letter-spacing: -0.015em;
+    }
+    section > p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    /* Card largo saindo da coluna de texto para o Pele manter o layout natural */
+    .diagram-card {
+      width: min(1320px, calc(100vw - 32px));
+      margin: 18px 0 22px 50%;
+      transform: translateX(-50%);
+      padding: 24px 20px;
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+    .diagram-card svg {
+      display: block;
+      margin: 0 auto;
+    }
+    pre.mermaid {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Cores fixas por ator no diagrama de sequência (sem mudar font-weight) */
+    .pele-actor[data-id="UI"] rect { fill: #1d4ed822; stroke: #3b82f6; }
+    .pele-lifeline[data-id="UI"] { stroke: #3b82f6; }
+
+    .pele-actor[data-id="Wland"] rect { fill: #7c3aed22; stroke: #8b5cf6; }
+    .pele-lifeline[data-id="Wland"] { stroke: #8b5cf6; }
+
+    .pele-actor[data-id="Guest"] rect { fill: #0f7a3d22; stroke: #22c55e; }
+    .pele-lifeline[data-id="Guest"] { stroke: #22c55e; }
+
+    .pele-actor[data-id="App"] rect { fill: #d9770622; stroke: #f59e0b; }
+    .pele-lifeline[data-id="App"] { stroke: #f59e0b; }
+
+    /* Grade de fronteiras */
+    .pillars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .pillar {
+      padding: 16px 18px;
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+    .pillar h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+    }
+    .pillar p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .tag {
+      display: inline-block;
+      margin-bottom: 8px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font: 500 11px var(--mono);
+      color: var(--muted);
+    }
+
+    /* Tabela de mapa de arquivos */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: 0; }
+    th {
+      background: var(--surface);
+      font: 600 11.5px var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div class="kicker">mini-linux · branch wayland-debian</div>
+      <h1>Arquitetura e fronteiras de isolamento</h1>
+      <p class="lead">
+        Onde cada peça roda, o que está isolado do quê e quais são os únicos canais que ligam o servidor, a aba do navegador e o Linux dentro do WebAssembly.
+      </p>
+    </header>
+
+    <section>
+      <h2>1. As 3 fronteiras do sistema</h2>
+      <p>
+        Nada do Linux roda no servidor: ele só entrega arquivos estáticos. Cada aluno ganha um Linux completo e isolado dentro da própria aba do navegador, sem rede, conversando com a página apenas por quatro canais paravirtuais.
+      </p>
+
+      <div class="diagram-card">
+        <pre class="mermaid">
+flowchart LR
+  subgraph SRV["1. Servidor (Bun / Dokploy) — somente estático"]
+    S1["server.ts\n/ · /unkernel.wasm · /wland.wasm"]
+    S2["vendor/debian.erofs (70 MB)\nRange requests · imutável"]
+    S3["vendor/caso-data.ext4\nRange requests · overlay base"]
+  end
+
+  subgraph HOST["2. Aba do Navegador — Chrome (React + JS)"]
+    UI["App.tsx · wm.ts · WindowFrame\nJanelas · Barra · Comandos"]
+    WT["@wterm/dom\nTerminal principal"]
+    WL["wland.wasm (src/wayland.ts)\nCompositor Wayland sob demanda"]
+    IDB[("IndexedDB (src/disk.ts)\nEscritas CoW do aluno")]
+  end
+
+  subgraph GUEST["3. Linux Guest (unkernel.wasm) — sandbox sem rede"]
+    K["Kernel Linux 7.x (Wasm)\n+ kwemu (CPU aarch64 + JIT)"]
+    FS["OverlayFS\n/kw/layer + debian.erofs + kwdata"]
+    SH["bash + Mansão Valença\n/mansao · missao · investigar"]
+    WR["wlandr (relay Wayland)\n/run/user/0/wayland-0"]
+    APPS["Apps Wayland nativos\ngalculator · l3afpad · foot"]
+    XWL["Xwayland (x11-demo)\ntwm · xterm · xclock · xeyes"]
+  end
+
+  S1 -. "HTTPS / gzip" .-> HOST
+  S2 -. "HTTP 206 (sob demanda)" .-> K
+  S3 -. "HTTP 206 (sob demanda)" .-> IDB
+
+  WT <-- "hvc0 (console)" --> K
+  UI -- "vsock (kwtty)\nabre apps" --> K
+  WL <-- "vsock:1023 + /dev/kwshm\nWayland + pixels zero-copy" --> WR
+  IDB <-- "kwblk\nblocos ext4" --> K
+
+  K --- FS
+  FS --- SH
+  WR --- APPS
+  WR --- XWL
+        </pre>
+      </div>
+
+      <div class="pillars">
+        <div class="pillar">
+          <div class="tag">Isolamento 1 · Servidor</div>
+          <h3>Zero estado por aluno</h3>
+          <p>O Bun não executa shells nem guarda sessões. Se 100 alunos entrarem juntos, o servidor só serve arquivos em cache e trechos de disco via HTTP 206.</p>
+        </div>
+        <div class="pillar">
+          <div class="tag">Isolamento 2 · Chrome vs Linux</div>
+          <h3>A página não é o SO</h3>
+          <p>React desenha apenas a moldura preta, a barra e o painel <code>Comandos</code>. Todo o sistema operacional, usuários, permissões e janelas Wayland vêm do Linux em Wasm.</p>
+        </div>
+        <div class="pillar">
+          <div class="tag">Isolamento 3 · Sandbox do Guest</div>
+          <h3>Sem rede e sem acesso ao PC</h3>
+          <p>O Debian no navegador não tem placa de rede (<code>net</code> desligado) e não enxerga arquivos reais da máquina do aluno — só o que existe dentro do disco virtual.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>2. Camadas de disco: build vs execução</h2>
+      <p>
+        O sistema nunca modifica o <code>debian.erofs</code> oficial. Tudo que é do minicurso entra em <code>caso-data.ext4</code> no build; e tudo que o aluno cria ou quebra na aula fica só no IndexedDB do navegador dele.
+      </p>
+
+      <div class="diagram-card">
+        <pre class="mermaid">
+flowchart LR
+  subgraph BUILD["No build (debian/build.sh — com rede)"]
+    B1["Release unkernel v0.2.0\ndebian.erofs oficial"]
+    B2["debian/caso/gerar.ts\n+ debian/rootfs/"]
+    B3["CLI do unkernel\napt install + preparar.sh"]
+    B1 --> B3
+    B2 --> B3
+    B3 --> O1["vendor/debian.erofs\n(read-only, intocado)"]
+    B3 --> O2["vendor/caso-data.ext4\n(pacotes + Mansão Valença)"]
+  end
+
+  subgraph RUN["Na aba do aluno (sem rede)"]
+    R1["/kw/layer\n(initramfs base no wasm)"]
+    R2["debian.erofs\n(lower read-only)"]
+    R3["caso-data.ext4\n(upper inicial via HTTP)"]
+    R4[("IndexedDB CoW\n(escritas do aluno)")]
+    OV["Raiz / (OverlayFS)\nvisível dentro do Debian"]
+
+    R1 --> OV
+    R2 --> OV
+    R3 --> R4
+    R4 --> OV
+  end
+
+  O1 -. "servido em /debian.erofs" .-> R2
+  O2 -. "servido em /caso-data.ext4" .-> R3
+        </pre>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Como uma janela Wayland (ou X11) chega à tela</h2>
+      <p>
+        O compositor <code>wland.wasm</code> (~72 KB gzip) nem é baixado no boot. Ele só sobe quando o primeiro app gráfico conecta ao relay <code>wlandr</code>. Para X11, o <code>Xwayland</code> traduz os apps antigos para o mesmo fluxo Wayland.
+      </p>
+
+      <div class="diagram-card">
+        <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant UI as Chrome (React / wm.ts)
+  participant Wland as wland.wasm (Compositor)
+  participant Guest as Debian + wlandr
+  participant App as App Linux (GTK / Foot / Xwayland)
+
+  UI->>Guest: vm.spawn(comando) via vsock (kwtty)
+  Guest->>App: inicia processo com WAYLAND_DISPLAY=wayland-0
+  Note over App: Se for x11-demo, Xwayland sobe o servidor X11<br/>(twm, xterm, xclock, xeyes) e traduz para Wayland
+  App->>Guest: conecta ao socket /run/user/0/wayland-0
+  Guest->>Wland: abre conexão vsock porta 1023 (carrega wland.wasm na 1ª vez)
+  App->>Guest: escreve pixels em memória compartilhada (/dev/kwshm)
+  Guest->>Wland: envia commit Wayland com ID do buffer kwshm
+  Wland->>UI: mount(win) cria janela no wm.ts e pinta o canvas (zero-copy)
+  UI->>Wland: cliques, teclado, foco, mover/redimensionar e fechar
+  Wland->>App: eventos Wayland de entrada e configure
+        </pre>
+      </div>
+    </section>
+
+    <section>
+      <h2>4. Onde cada parte está no repositório</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Camada</th>
+            <th>Arquivos</th>
+            <th>Responsabilidade</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Build e discos</strong></td>
+            <td><code>debian/build.sh</code>, <code>debian/packages.txt</code>, <code>debian/install-packages.sh</code>, <code>Dockerfile</code></td>
+            <td>Baixa o <code>debian.erofs</code> oficial, instala pacotes/apps no overlay e empacota <code>caso-data.ext4</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Prática (Mansão)</strong></td>
+            <td><code>debian/caso/gerar.ts</code>, <code>debian/caso/preparar.sh</code>, <code>debian/rootfs/</code></td>
+            <td>Gera o cenário <code>/mansao</code>, os 15 níveis cifrados, os comandos do jogo e o helper <code>x11-demo</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Servidor HTTP</strong></td>
+            <td><code>server.ts</code></td>
+            <td>Entrega <code>index.html</code>, os <code>.wasm</code> em gzip e os discos por Range requests + ETag.</td>
+          </tr>
+          <tr>
+            <td><strong>Boot e persistência</strong></td>
+            <td><code>src/linux.ts</code>, <code>src/disk.ts</code></td>
+            <td>Sobe o kernel (<code>unkernel/web</code>), abre o disco CoW no IndexedDB e lança apps via <code>vm.spawn</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Wayland e janelas</strong></td>
+            <td><code>src/wayland.ts</code>, <code>src/wm.ts</code>, <code>src/WindowFrame.tsx</code></td>
+            <td>Conecta <code>wland</code> ao <code>vsock:1023</code> + <code>/dev/kwshm</code> e unifica foco/z-index do Terminal e dos apps.</td>
+          </tr>
+          <tr>
+            <td><strong>Interface e aula</strong></td>
+            <td><code>src/App.tsx</code>, <code>src/Cheatsheet.tsx</code>, <code>src/cheatsheet.ts</code>, <code>apresentacao.html</code></td>
+            <td>Chrome preto minimalista, barra inferior, cola de comandos pesquisável e slides do minicurso.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/pele@1.13.0/dist/pele.global.js"></script>
+  <script>
+    for (const el of document.querySelectorAll("pre.mermaid")) {
+      pele.mount(el, el.textContent);
+    }
+  </script>
+</body>
+</html>

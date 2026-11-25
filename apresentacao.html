@@ -244,7 +244,34 @@ td:first-child { color: var(--fg); font-weight: 600; white-space: nowrap; }
   </div>
 </section>
 
-<!-- 5 · distribuição -->
+<!-- 5 · interface gráfica: xorg vs wayland -->
+<section class="slide">
+  <div class="kicker">interface gráfica</div>
+  <h2>Quem desenha as janelas: <span class="muted">Xorg</span> × <span class="green">Wayland</span></h2>
+  <p class="lead" style="margin-bottom:22px">No Linux, a interface gráfica é separada do kernel. Dois protocolos disputam (e dividem) esse papel:</p>
+  <div class="cols grade c2 grow">
+    <div class="card">
+      <div class="tag">clássico · 1984</div>
+      <h3>Xorg (X11)</h3>
+      <ul class="clean" style="margin-top:12px">
+        <li><b>Arquitetura antiga:</b> um servidor gráfico central no meio conversa com apps e com um gerenciador de janelas separado.</li>
+        <li><b>Menos isolamento:</b> historicamente, um app X11 consegue espionar teclas e telas de outros apps.</li>
+        <li><b>Força:</b> décadas de programas antigos ainda dependem dele.</li>
+      </ul>
+    </div>
+    <div class="card destaque">
+      <div class="tag">moderno · padrão atual</div>
+      <h3>Wayland</h3>
+      <ul class="clean" style="margin-top:12px">
+        <li><b>Direto ao ponto:</b> o próprio compositor (GNOME, KDE, Hyprland...) recebe os quadros dos apps e compõe a tela.</li>
+        <li><b>Seguro e fluido:</b> cada app só enxerga a própria janela; melhor suporte a HiDPI e telas diferentes.</li>
+        <li><b>Compatibilidade:</b> apps antigos rodam dentro dele via <code>Xwayland</code>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · distribuição -->
 <section class="slide">
   <div class="kicker">distribuições</div>
   <h2>Distribuição = kernel + um monte de escolhas</h2>
@@ -265,13 +292,13 @@ td:first-child { color: var(--fg); font-weight: 600; white-space: nowrap; }
   </div>
 </section>
 
-<!-- 6 · famílias -->
+<!-- 7 · famílias -->
 <section class="slide">
   <div class="kicker">distribuições</div>
   <h2>As grandes famílias</h2>
   <table>
     <tr><th>Família</th><th>Exemplos</th><th>Instala com</th><th>Conhecida por</th></tr>
-    <tr><td><span class="dot" style="background:#c2410c"></span>Debian</td><td>Debian, <b>Ubuntu</b>, Linux Mint, Pop!_OS</td><td><code>apt</code></td><td>estabilidade, a mais popular para começar e em servidores</td></tr>
+    <tr><td><span class="dot" style="background:#c2410c"></span>Debian</td><td><b>Debian</b>, Ubuntu, Linux Mint, Pop!_OS</td><td><code>apt</code></td><td>estabilidade, base do ecossistema e referência em servidores</td></tr>
     <tr><td><span class="dot" style="background:#b91c1c"></span>Red Hat</td><td>Fedora, RHEL, Rocky, AlmaLinux</td><td><code>dnf</code></td><td>empresas e suporte comercial; o Fedora traz novidades primeiro</td></tr>
     <tr><td><span class="dot" style="background:#1d4ed8"></span>Arch</td><td>Arch, Manjaro, EndeavourOS</td><td><code>pacman</code></td><td>sempre atualizada (“rolling”), você monta o sistema do seu jeito</td></tr>
     <tr><td><span class="dot" style="background:#0f7a3d"></span>Alpine</td><td>Alpine Linux</td><td><code>apk</code></td><td>minúscula (poucos MB): a favorita para containers Docker</td></tr>
@@ -279,13 +306,13 @@ td:first-child { color: var(--fg); font-weight: 600; white-space: nowrap; }
   </table>
 </section>
 
-<!-- 7 · o que muda na prática -->
+<!-- 8 · o que muda na prática -->
 <section class="slide">
   <div class="kicker">o que muda na prática</div>
   <h2>O mesmo pedido, quatro sotaques</h2>
   <p class="lead" style="margin-bottom:18px">Instalar o <b style="color:var(--fg)">git</b> em cada família:</p>
   <div class="grow">
-    <div class="pkg"><b>Ubuntu / Debian</b><div class="term"><pre><span class="p">$</span> sudo apt install git</pre></div><span>pacotes .deb</span></div>
+    <div class="pkg"><b>Debian / Ubuntu</b><div class="term"><pre><span class="p">$</span> sudo apt install git</pre></div><span>pacotes .deb</span></div>
     <div class="pkg"><b>Fedora / RHEL</b><div class="term"><pre><span class="p">$</span> sudo dnf install git</pre></div><span>pacotes .rpm</span></div>
     <div class="pkg"><b>Arch</b><div class="term"><pre><span class="p">$</span> sudo pacman -S git</pre></div><span>rolling</span></div>
     <div class="pkg"><b>Alpine</b><div class="term"><pre><span class="p">$</span> apk add git</pre></div><span>containers</span></div>
@@ -293,7 +320,7 @@ td:first-child { color: var(--fg); font-weight: 600; white-space: nowrap; }
   <p class="muted" style="margin:10px 0 0">O resto (<code>ls</code>, <code>cd</code>, <code>grep</code>, permissões, o próprio git) é igual em todas. É isso que vamos aprender.</p>
 </section>
 
-<!-- 8 · qual escolher -->
+<!-- 9 · qual escolher -->
 <section class="slide">
   <div class="kicker">qual escolher?</div>
   <h2>Depende do que você vai fazer</h2>
@@ -303,11 +330,11 @@ td:first-child { color: var(--fg); font-weight: 600; white-space: nowrap; }
     <div class="card"><div class="tag">containers</div><h3>Alpine ou Debian slim</h3><p>Imagens pequenas, que sobem rápido e gastam pouco.</p></div>
     <div class="card"><div class="tag">desenvolvimento</div><h3>Fedora ou Ubuntu</h3><p>Ferramentas recentes e boa experiência no desktop.</p></div>
     <div class="card"><div class="tag">aprender a fundo</div><h3>Arch</h3><p>Você instala e configura cada peça. Trabalhoso, e por isso ensina muito.</p></div>
-    <div class="card destaque"><div class="tag">hoje</div><h3>Ubuntu 24.04 LTS</h3><p>A distro que vamos usar no minicurso.</p></div>
+    <div class="card destaque"><div class="tag">hoje</div><h3>Debian 13 (Trixie)</h3><p>A distro que vamos usar no minicurso — base do Ubuntu e de boa parte da internet.</p></div>
   </div>
 </section>
 
-<!-- 9 · linux x windows -->
+<!-- 10 · linux x windows -->
 <section class="slide">
   <div class="kicker">linux × windows</div>
   <h2>Por que tanta gente prefere Linux?</h2>
@@ -336,7 +363,7 @@ td:first-child { color: var(--fg); font-weight: 600; white-space: nowrap; }
   </div>
 </section>
 
-<!-- 10 · para devs -->
+<!-- 11 · para devs -->
 <section class="slide">
   <div class="kicker">para quem desenvolve</div>
   <h2>O seu código vai morar no Linux</h2>
@@ -361,7 +388,7 @@ td:first-child { color: var(--fg); font-weight: 600; white-space: nowrap; }
   </div>
 </section>
 
-<!-- 11 · exemplo prático: montar ambiente -->
+<!-- 12 · exemplo prático: montar ambiente -->
 <section class="slide">
   <div class="kicker">exemplo prático</div>
   <h2>Montar um ambiente de desenvolvimento</h2>
@@ -388,7 +415,7 @@ Configurando postgresql (16) ...</span>
   </div>
 </section>
 
-<!-- 12 · exemplo prático: automação -->
+<!-- 13 · exemplo prático: automação -->
 <section class="slide">
   <div class="kicker">exemplo prático</div>
   <h2>Perguntas que viram uma linha</h2>
@@ -414,7 +441,7 @@ Configurando postgresql (16) ...</span>
   <p class="muted" style="margin:6px 0 0">Parece mágica agora. Ao fim da manhã, vamos ler (e escrever) linhas assim.</p>
 </section>
 
-<!-- 13 · anatomia -->
+<!-- 14 · anatomia -->
 <section class="slide">
   <div class="kicker">o terminal</div>
   <h2>Anatomia de um comando</h2>
@@ -424,11 +451,11 @@ Configurando postgresql (16) ...</span>
       <div><span class="tok" >-la</span><small>opções<br>(como fazer)</small></div>
       <div><span class="tok" >/etc</span><small>argumento<br>(com o quê)</small></div>
     </div>
-    <div class="term" style="margin-top:46px;width:820px"><pre><span class="p">root</span>@<span class="b">ubuntu</span>:<span class="y">~</span># <span class="c">← quem você é, em que máquina, em que pasta</span></pre></div>
+    <div class="term" style="margin-top:46px;width:820px"><pre><span class="p">root</span>@<span class="b">debian</span>:<span class="y">~</span># <span class="c">← quem você é, em que máquina, em que pasta</span></pre></div>
   </div>
 </section>
 
-<!-- 14 · conceitos -->
+<!-- 15 · conceitos -->
 <section class="slide">
   <div class="kicker">o terminal</div>
   <h2>Ideias para ter em mente</h2>
@@ -440,14 +467,15 @@ Configurando postgresql (16) ...</span>
   </div>
 </section>
 
-<!-- 15 · o ambiente -->
+<!-- 16 · o ambiente -->
 <section class="slide">
   <div class="kicker">o ambiente de hoje</div>
   <div class="cols c2 grow" style="grid-template-columns:1.3fr 1fr;align-items:center">
     <div>
-      <h2>Um Ubuntu de verdade,<br>no seu navegador</h2>
+      <h2>Um Debian de verdade,<br>no seu navegador</h2>
       <ul class="clean">
         <li>O que você fizer fica salvo neste navegador.</li>
+        <li>Suporte a janelas gráficas reais via <b>Wayland</b> (e <b>Xwayland</b>) no botão <b>Apps</b>.</li>
         <li><b>Quebrou algo?</b> <span class="green">Reiniciar → limpando o disco</span>. Experimente tudo sem medo.</li>
       </ul>
     </div>
@@ -458,7 +486,7 @@ Configurando postgresql (16) ...</span>
   </div>
 </section>
 
-<!-- 16 · o caso -->
+<!-- 17 · o caso -->
 <section class="slide">
   <div class="kicker">a prática</div>
   <div class="cols c2 grow" style="grid-template-columns:1.05fr 1fr;align-items:center">
@@ -467,19 +495,19 @@ Configurando postgresql (16) ...</span>
       <p class="lead">Numa noite de tempestade, o Barão foi encontrado sem vida na biblioteca. A ponte caiu: o culpado ainda está na mansão.</p>
       <p>Cada pista encontrada libera a próxima, e cada uma pede um comando novo. No fim, você acusa o culpado.</p>
     </div>
-    <div class="term"><div class="term-bar"><i></i><i></i><i></i><span>mini-linux</span></div><pre><span class="p">root@ubuntu:~#</span> missao
+    <div class="term"><div class="term-bar"><i></i><i></i><i></i><span>mini-linux</span></div><pre><span class="p">root@debian:~#</span> missao
 <span class="o">━━ Missão 1 de 15 — O bilhete do inspetor ━━
 
 O inspetor deixou um bilhete na sua
 pasta pessoal. Veja o que há nela e
 leia o bilhete.</span>
 
-<span class="p">root@ubuntu:~#</span> investigar <span class="y">???</span>
+<span class="p">root@debian:~#</span> investigar <span class="y">???</span>
 <span class="p">✓ Pista confirmada!</span></pre></div>
   </div>
 </section>
 
-<!-- 17 · como jogar -->
+<!-- 18 · como jogar -->
 <section class="slide">
   <div class="kicker">como jogar</div>
   <h2>Comandos e algumas dicas</h2>
@@ -502,7 +530,7 @@ leia o bilhete.</span>
   </div>
 </section>
 
-<!-- 18 · fim -->
+<!-- 19 · fim -->
 <section class="slide">
   <div class="kicker">fim</div>
   <h1 style="font-size:84px">Obrigado!</h1>

@@ -1,0 +1,31 @@
+# Pacotes extras instalados no overlay do Debian 13 (Trixie arm64) durante
+# `bun run build:disk`, um por linha.
+# A imagem base (debian.erofs do unkernel) já inclui: curl, wget, unzip,
+# procps, less, vim-tiny, htop, tmux, sudo, iproute2, dbus-daemon e wlandr.
+
+# editores e utilidades de terminal
+nano
+file
+psmisc
+zip
+bash-completion
+bc
+
+# manuais (man ls, man grep...)
+man-db
+manpages
+
+# apps Wayland nativos (sem gerenciador de arquivos)
+foot
+galculator
+l3afpad
+fonts-dejavu-core
+librsvg2-common
+
+# demo X11 / Xorg rodando dentro do Wayland via Xwayland
+xwayland
+twm
+xterm
+x11-apps
+x11-xserver-utils
+libdecor-0-plugin-1-cairo

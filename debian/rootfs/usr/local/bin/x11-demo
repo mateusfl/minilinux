@@ -1,0 +1,42 @@
+#!/bin/sh
+# Sobe uma sessão X11 (Xorg via Xwayland rootful) dentro de uma janela Wayland,
+# com o gerenciador de janelas clássico twm + xterm, xclock e xeyes.
+# Ótimo para demonstrar ao vivo a diferença entre Wayland nativo e X11/Xorg.
+set -e
+
+if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+	if [ -S /run/user/0/wayland-0 ]; then
+		export XDG_RUNTIME_DIR=/run/user/0 WAYLAND_DISPLAY=wayland-0
+	else
+		echo "x11-demo: nenhuma sessão Wayland ativa." >&2
+		exit 1
+	fi
+fi
+
+[ -d /tmp/.X11-unix ] || mkdir -p -m 1777 /tmp/.X11-unix
+
+size="${1:-860x560}"
+n=1
+while [ -e "/tmp/.X11-unix/X$n" ] || [ -e "/tmp/.X$n-lock" ]; do n=$((n + 1)); done
+log="${XDG_RUNTIME_DIR:-/tmp}/xwayland.$n.log"
+
+Xwayland ":$n" -geometry "$size" -decorate -shm -noreset -nolisten tcp >"$log" 2>&1 &
+xpid=$!
+trap 'kill $xpid 2>/dev/null || true' EXIT INT TERM
+
+i=0
+until [ -S "/tmp/.X11-unix/X$n" ]; do
+	kill -0 "$xpid" 2>/dev/null || { tail -n 10 "$log" >&2; exit 1; }
+	i=$((i + 1))
+	[ $i -gt 150 ] && { echo "x11-demo: Xwayland não respondeu ($log)" >&2; exit 1; }
+	sleep 0.2
+done
+
+export DISPLAY=":$n" SDL_VIDEODRIVER=x11 GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb XDG_SESSION_TYPE=x11
+unset WAYLAND_DISPLAY
+
+xsetroot -solid '#111827' 2>/dev/null || true
+xterm -fa "DejaVu Sans Mono" -fs 11 -bg '#0a0a0a' -fg '#ededed' -geometry 68x20+28+28 &
+xclock -update 1 -geometry 140x140-24+24 &
+xeyes -geometry 140x100-24+184 &
+twm -f /etc/X11/twmrc-demo

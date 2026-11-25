@@ -1,0 +1,43 @@
+# Configuração enxuta do twm para a demonstração de X11 (Xwayland).
+# Usa a fonte "fixed" embutida no servidor X para não depender de pacotes extras.
+NoGrabServer
+RandomPlacement
+UsePPosition "on"
+DecorateTransients
+NoHighlight
+BorderWidth 1
+TitleFont "fixed"
+MenuFont "fixed"
+IconFont "fixed"
+ResizeFont "fixed"
+IconManagerFont "fixed"
+Color {
+	BorderColor "#3f3f46"
+	DefaultBackground "#0a0a0a"
+	DefaultForeground "#ededed"
+	TitleBackground "#27272a"
+	TitleForeground "#fafafa"
+	MenuBackground "#111111"
+	MenuForeground "#ededed"
+	MenuTitleBackground "#16a34a"
+	MenuTitleForeground "#ffffff"
+	IconBackground "#27272a"
+	IconForeground "#fafafa"
+}
+Button1 = : root : f.menu "x11"
+Button3 = : root : f.menu "x11"
+Button1 = m : window|icon : f.move
+Button3 = m : window|icon : f.lower
+menu "x11" {
+	"X11 (Xwayland)"	f.title
+	"xterm"			f.exec "xterm -fa 'DejaVu Sans Mono' -fs 11 -bg '#0a0a0a' -fg '#ededed' &"
+	"xclock"		f.exec "xclock -update 1 &"
+	"xeyes"			f.exec "xeyes &"
+	"xcalc"			f.exec "xcalc &"
+	""			f.nop
+	"Raise"			f.raise
+	"Lower"			f.lower
+	"Close"			f.delete
+	""			f.nop
+	"Sair do X11"		f.quit
+}

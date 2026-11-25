@@ -1,11 +1,11 @@
 // O Caso da Mansão Valença: gera o cenário e os níveis do jogo dentro da
-// árvore do disco (chamado por ubuntu/build.sh com o diretório de stage).
+// árvore do disco (chamado por debian/build.sh com o diretório de stage).
 //
 //   /mansao/...                      o cenário, sem pistas (visível desde o início)
 //   /root/bilhete-do-inspetor.txt    o nível 1
 //   /opt/caso/respostas              sha256 de cada resposta (linhas 1-15) e do culpado (16)
 //   /opt/caso/missoes|pistas|titulos/01.txt  a missão, dicas e título do nível 1
-//   /var/tmp/mini-linux/caso/        o que o guest empacota (ubuntu/caso/preparar.sh):
+//   /var/tmp/mini-linux/caso/        o que o guest empacota (debian/caso/preparar.sh):
 //     niveis/NN/   o material que o nível NN revela, cifrado com a resposta do nível NN-1
 //     senhas       as respostas em texto (apagadas depois do empacotamento)
 //

@@ -1,32 +1,127 @@
 :root {
-  --bg: #000;
-  --surface: #0f0f0f;
+  --bg: #000000;
+  --surface: #0d0d0d;
+  --win-bg: #080808;
+  --win-bar: #121212;
   --line: #1f1f1f;
-  --line-strong: #333;
+  --line-strong: #303030;
+  --line-active: #474747;
   --btn: #161616;
-  --btn-hover: #222;
+  --btn-hover: #222222;
   --btn-active: #1b1b1b;
   --fg: #ededed;
   --muted: #8f8f8f;
-  --faint: #555;
+  --faint: #555555;
   --ok: #45d483;
   --warn: #f5a524;
   --err: #ff6166;
+  --wl: #52a8ff;
+  --xwl: #f5a524;
   --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
-  --bar-h: 48px;
+  --bar-h: 46px;
 }
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
-body { background: var(--bg); color: var(--fg); font-family: var(--mono); }
+body { background: var(--bg); color: var(--fg); font-family: var(--mono); overflow: hidden; }
 
-.app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+.app { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
 
 .workspace { position: relative; flex: 1; min-height: 0; display: flex; }
-.stage { position: relative; flex: 1; min-width: 0; min-height: 0; padding: 8px 12px 4px; }
 
+/* Área de trabalho preta limpa: foco total no terminal e nas janelas Linux. */
+.stage {
+  position: relative; flex: 1; min-width: 0; min-height: 0;
+  overflow: hidden; background: var(--bg);
+}
+
+/* Output do compositor Wayland (sink de teclado oculto, cursor e popups). */
+.wl-output {
+  position: absolute; inset: 0; z-index: 9000; pointer-events: none;
+}
+
+/* --- Janelas (Terminal + Wayland) ---------------------------------------- */
+.win {
+  position: absolute;
+  display: flex; flex-direction: column;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--win-bg);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 65%);
+  overflow: hidden;
+}
+.win.active {
+  border-color: var(--line-active);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 82%);
+}
+.win.maximized {
+  border: 0; border-radius: 0; box-shadow: none;
+}
+.win.minimized {
+  display: none;
+}
+.win.csd {
+  border: 0; border-radius: 0; background: transparent;
+  overflow: visible; box-shadow: none;
+}
+
+.win-bar {
+  flex: none; height: 32px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 0 6px 0 12px;
+  background: var(--win-bar);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px; color: var(--muted);
+  user-select: none; cursor: default;
+}
+.win.active .win-bar { color: var(--fg); }
+
+.win-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.win-prompt { color: var(--ok); font-weight: 600; }
+.win-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win-badge {
+  flex: none; padding: 1px 6px; border-radius: 4px;
+  border: 1px solid var(--line-strong); color: var(--muted);
+  font-size: 10px; letter-spacing: 0.03em;
+}
+
+.win-controls { display: flex; align-items: center; gap: 2px; flex: none; }
+.win-btn {
+  width: 24px; height: 22px; border: 0; border-radius: 4px;
+  background: transparent; color: var(--muted);
+  font: inherit; font-size: 13px; line-height: 1;
+  display: grid; place-items: center; cursor: pointer;
+}
+.win-btn:hover { background: var(--btn-hover); color: var(--fg); }
+.win-btn.close:hover { background: rgb(255 97 102 / 18%); color: var(--err); }
+
+.win-body {
+  position: relative; flex: 1; min-height: 0; min-width: 0;
+  display: flex; background: var(--win-bg);
+}
+.win.csd .win-body { background: transparent; }
+.win.terminal .win-body { padding: 8px 10px 6px; }
+
+.wl-slot {
+  position: relative; flex: 1; min-width: 0; min-height: 0;
+  overflow: hidden;
+}
+.win.csd .wl-slot { overflow: visible; }
+
+/* Alças de redimensionamento nas 8 bordas/cantos. */
+.win-resize { position: absolute; z-index: 2; }
+.win-resize.n  { top: -3px; left: 6px; right: 6px; height: 6px; cursor: ns-resize; }
+.win-resize.s  { bottom: -3px; left: 6px; right: 6px; height: 6px; cursor: ns-resize; }
+.win-resize.e  { right: -3px; top: 6px; bottom: 6px; width: 6px; cursor: ew-resize; }
+.win-resize.w  { left: -3px; top: 6px; bottom: 6px; width: 6px; cursor: ew-resize; }
+.win-resize.ne { top: -3px; right: -3px; width: 10px; height: 10px; cursor: nesw-resize; }
+.win-resize.nw { top: -3px; left: -3px; width: 10px; height: 10px; cursor: nwse-resize; }
+.win-resize.se { bottom: -3px; right: -3px; width: 10px; height: 10px; cursor: nwse-resize; }
+.win-resize.sw { bottom: -3px; left: -3px; width: 10px; height: 10px; cursor: nesw-resize; }
+
+/* --- Aviso de navegador sem JSPI ----------------------------------------- */
 .unsupported {
-  position: absolute; inset: 0; z-index: 4;
+  position: absolute; inset: 0; z-index: 9500;
   display: grid; place-items: center; padding: 24px;
   background: rgb(0 0 0 / 88%);
 }
@@ -39,14 +134,14 @@ body { background: var(--bg); color: var(--fg); font-family: var(--mono); }
 .unsupported-card p { margin: 0 0 12px; color: var(--fg); }
 .unsupported-card .unsupported-detail { margin: 16px 0 0; font-size: 11.5px; color: var(--muted); }
 
-/* wterm usa a própria folha de estilo; aqui só cores, fonte e tamanho. */
+/* --- Terminal wterm ------------------------------------------------------ */
 .term.wterm {
   width: 100%; height: 100%; padding: 0; border-radius: 0; box-shadow: none;
   scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #333 transparent;
   --term-font-family: var(--mono);
   --term-font-size: 14px;
   --term-row-height: 17px;
-  --term-fg: var(--fg); --term-bg: var(--bg); --term-cursor: var(--fg);
+  --term-fg: var(--fg); --term-bg: var(--win-bg); --term-cursor: var(--fg);
   --term-selection-bg: rgb(255 255 255 / 22%);
   --term-color-0: #333333; --term-color-1: #ff6166; --term-color-2: #45d483; --term-color-3: #f5a524;
   --term-color-4: #52a8ff; --term-color-5: #c472fb; --term-color-6: #0ac7b4; --term-color-7: #d4d4d4;
@@ -54,21 +149,21 @@ body { background: var(--bg); color: var(--fg); font-family: var(--mono); }
   --term-color-12: #8ec5ff; --term-color-13: #d9a6fd; --term-color-14: #5fe0d0; --term-color-15: #ffffff;
 }
 
-/* A barra inferior: separada do terminal por cor, borda e altura. */
+/* --- Barra inferior enxuta ----------------------------------------------- */
 .bar {
-  display: flex; align-items: center; gap: 14px;
+  display: flex; align-items: center; gap: 12px;
   height: var(--bar-h); padding: 0 10px 0 14px;
   border-top: 1px solid var(--line); background: var(--surface);
-  font-size: 12.5px; line-height: 1; user-select: none;
+  font-size: 12px; line-height: 1; user-select: none;
 }
-.brand { display: flex; align-items: center; gap: 7px; }
+.brand { display: flex; align-items: center; gap: 7px; flex: none; }
 .faint { color: var(--faint); }
 .tag {
   padding: 3px 6px; border: 1px solid var(--line-strong); border-radius: 4px;
   color: var(--muted); font-size: 11px;
 }
 
-.status { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); white-space: nowrap; }
+.status { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); white-space: nowrap; flex: none; }
 .status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
 .status.running { color: var(--fg); }
 .status.running .dot { background: var(--ok); box-shadow: 0 0 0 3px rgb(69 212 131 / 15%); }
@@ -78,14 +173,36 @@ body { background: var(--bg); color: var(--fg); font-family: var(--mono); }
 .status:is(.idle, .download, .compile, .boot) .dot { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.3; } }
 
-.info { display: inline-flex; gap: 12px; color: var(--muted); white-space: nowrap; }
-.disk { color: var(--muted); white-space: nowrap; }
-.disk.warn { color: var(--warn); }
+.info { display: inline-flex; gap: 10px; color: var(--muted); white-space: nowrap; flex: none; }
 
-.actions { display: flex; gap: 8px; margin-left: auto; }
+/* Lista de janelas abertas na barra. */
+.taskbar {
+  display: flex; align-items: center; gap: 6px;
+  flex: 1; min-width: 0; overflow-x: auto;
+  scrollbar-width: none;
+}
+.taskbar::-webkit-scrollbar { display: none; }
+.task {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 30px; max-width: 210px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: 6px;
+  background: transparent; color: var(--muted);
+  font: inherit; font-size: 11.5px; cursor: pointer;
+  flex: none;
+}
+.task:hover { background: var(--btn); color: var(--fg); border-color: var(--line-strong); }
+.task.active { background: var(--btn-hover); color: var(--fg); border-color: var(--line-active); }
+.task.minimized { opacity: 0.6; }
+.task-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-badge {
+  font-size: 9.5px; padding: 1px 4px; border-radius: 3px;
+  background: rgb(255 255 255 / 6%); color: var(--muted);
+}
+
+.actions { display: flex; gap: 8px; flex: none; }
 .btn {
   display: inline-flex; align-items: center; gap: 7px;
-  height: 32px; padding: 0 12px;
+  height: 30px; padding: 0 11px;
   border: 1px solid var(--line-strong); border-radius: 6px;
   background: var(--btn); color: var(--fg);
   font: inherit; font-weight: 500; cursor: pointer;
@@ -102,11 +219,11 @@ body { background: var(--bg); color: var(--fg); font-family: var(--mono); }
 .btn[aria-pressed="true"] svg, .btn[aria-pressed="true"]:hover svg { color: #000; }
 .btn[aria-pressed="true"]:hover { background: #d6d6d6; }
 
-/* O painel de comandos, à direita do terminal. */
+/* --- Painel lateral Comandos (Cheatsheet) -------------------------------- */
 .cola {
   flex: none; width: 360px; display: flex; flex-direction: column; min-height: 0;
   border-left: 1px solid var(--line); background: var(--surface);
-  font-size: 12.5px; line-height: 1.45;
+  font-size: 12.5px; line-height: 1.45; z-index: 9200;
 }
 .cola-topo {
   display: flex; align-items: center; justify-content: space-between;
@@ -145,38 +262,47 @@ body { background: var(--bg); color: var(--fg); font-family: var(--mono); }
 .cola dd { margin: 2px 0 0 2px; color: var(--muted); font-size: 12px; }
 .cola-vazio { color: var(--muted); padding: 12px 0; }
 
-/* O menu do Reiniciar, aberto acima do botão. */
+/* --- Menus dropdown (Apps e Reiniciar) ----------------------------------- */
 .menu-root { position: relative; }
 .menu-root .btn[aria-expanded="true"] { background: var(--btn-hover); border-color: #4a4a4a; }
 .menu-root .btn[aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }
 .menu {
-  position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 10;
+  position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 9600;
   display: flex; flex-direction: column; gap: 2px;
   width: 300px; padding: 4px;
   border: 1px solid var(--line-strong); border-radius: 8px;
-  background: #141414; box-shadow: 0 8px 24px rgb(0 0 0 / 50%);
+  background: #141414; box-shadow: 0 8px 24px rgb(0 0 0 / 60%);
   animation: menu-in 120ms ease-out;
 }
 @keyframes menu-in { from { opacity: 0; transform: translateY(4px); } }
+.menu-label {
+  padding: 6px 10px 4px;
+  font-size: 10.5px; color: var(--faint);
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
 .item {
   display: flex; align-items: flex-start; gap: 10px;
-  padding: 9px 10px; border: 0; border-radius: 5px;
+  padding: 8px 10px; border: 0; border-radius: 5px;
   background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer;
 }
 .item svg { flex: none; margin-top: 1px; color: var(--muted); }
 .item:hover:not(:disabled), .item:focus-visible { background: var(--btn-hover); outline: none; }
-.item-text { display: flex; flex-direction: column; gap: 4px; }
+.item-text { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.item-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .item-text b { font-weight: 500; }
-.item-text small { color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+.item-text small { color: var(--muted); font-size: 11px; line-height: 1.3; }
+.proto {
+  font-size: 10px; padding: 1px 6px; border-radius: 4px;
+  border: 1px solid var(--line-strong); color: var(--wl);
+}
+.proto.xwayland { color: var(--xwl); }
 .item.danger b, .item.danger svg { color: var(--err); }
 .item.danger.confirming { background: rgb(255 97 102 / 12%); }
 .item:disabled { opacity: 0.45; cursor: default; }
 
-@media (max-width: 720px) {
-  .stage { padding: 6px 6px 2px; }
-  .bar { gap: 10px; padding: 0 8px; }
-  .tag, .info, .disk, .btn span { display: none; }
-  .btn { width: 34px; padding: 0; justify-content: center; }
-  /* No celular, o painel cobre o terminal em vez de dividir a tela. */
-  .cola { position: absolute; inset: 0; z-index: 5; width: auto; border-left: 0; }
+@media (max-width: 760px) {
+  .bar { gap: 8px; padding: 0 8px; }
+  .tag, .info, .btn span { display: none; }
+  .btn { width: 32px; padding: 0; justify-content: center; }
+  .cola { position: absolute; inset: 0; z-index: 9400; width: auto; border-left: 0; }
 }

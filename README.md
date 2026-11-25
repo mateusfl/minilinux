@@ -1,13 +1,15 @@
 # mini-linux
 
-Um Ubuntu 24.04 LTS de verdade rodando no navegador, para a parte prática de
-um minicurso de Linux. O kernel Linux 7.x compilado para WebAssembly vem do
-[unkernel](https://github.com/pithings/unkernel); o app é Bun + TypeScript +
+Um **Debian 13 (Trixie arm64)** de verdade rodando no navegador, com suporte a
+apps gráficos via **Wayland** e **Xwayland**, feito para a parte prática de um
+minicurso de Linux. O kernel Linux 7.x compilado para WebAssembly vem do
+[unkernel](https://github.com/pithings/unkernel) (`0.2.0`), o compositor Wayland
+vem do [wland](https://github.com/pithings/wland), e o app é Bun + TypeScript +
 React.
 
 ```sh
 bun install
-bun run build:disk   # gera vendor/ubuntu.ext4 (~1 min; precisa de curl, e2fsprogs e python3)
+bun run build:disk   # baixa vendor/debian.erofs e gera vendor/caso-data.ext4 (~1-2 min)
 bun dev              # http://localhost:3000
 ```
 
@@ -16,47 +18,39 @@ Tudo roda na aba de cada pessoa: o servidor só entrega arquivos estáticos.
 
 ## Peças
 
-- `ubuntu/build.sh`: baixa o Ubuntu Base 24.04.5 riscv64 (SHA-256 fixado) e
-  gera `vendor/ubuntu.ext4`, com um init mínimo que abre um `bash` de root no
-  console. Adaptado do `kernel/guest/ubuntu-disk.sh` do unkernel.
-- `ubuntu/packages.txt`: pacotes extras (nano, less, man...). O build dá boot
-  no próprio disco com a CLI do unkernel, com rede, e roda o `apt` do Ubuntu
-  lá dentro (`ubuntu/install-packages.sh`); só o repositório `main`. No
-  navegador o sistema continua sem rede.
-- `ubuntu/rootfs/`: copiado por cima do sistema no build (os comandos do jogo
-  em `/usr/local/bin` e `/opt/caso/comum.sh`).
-- `ubuntu/caso/`: **O Caso da Mansão Valença**, o jogo do minicurso (abaixo).
-- `server.ts`: `Bun.serve` com o `index.html`, o kernel (`/unkernel.wasm`,
-  direto de `node_modules/unkernel`) e o disco (`/ubuntu.ext4`, com Range
-  requests: o navegador baixa só os blocos que o sistema lê).
-- `src/disk.ts`: o disco com persistência, como no unkernel.dev: as escritas
-  do guest vão para um overlay no IndexedDB, aplicado sobre a imagem na
-  próxima carga. Só uma aba por vez salva (as outras rodam em memória). Uma
-  imagem nova (outro `build:disk`) descarta os overlays salvos, porque não
-  serviriam para ela.
-- `src/linux.ts`: cria o terminal (`@wterm/dom`) e dá boot no kernel com o
-  disco do Ubuntu como `/`, sem rede. "Reiniciar" grava o disco e recarrega;
-  "Reiniciar limpando o disco" apaga o overlay antes.
-- `src/App.tsx`: o terminal ocupando a tela e a barra inferior.
-- `src/cheatsheet.ts` e `src/Cheatsheet.tsx`: o painel "Comandos" (botão na
-  barra), uma cola com conceitos e exemplos genéricos de cada comando, com busca.
-  Lembra que uma opção existe sem dar as respostas do jogo.
+- `debian/build.sh`: baixa o `debian.erofs` oficial do release do `unkernel`
+  (SHA-256 fixado) e cria o disco de dados `vendor/caso-data.ext4` (label
+  `kwdata`). No build, dá boot na imagem com a CLI do unkernel (com rede),
+  instala os pacotes extras de `debian/packages.txt` e empacota o jogo dentro
+  do overlay. No navegador o sistema continua sem rede.
+- `debian/packages.txt`: ferramentas de terminal (`nano`, `file`, `man-db`,
+  `manpages`, `zip`, `bc`...), apps Wayland nativos (`foot`, `galculator`,
+  `l3afpad`, sem gerenciador de arquivos) e uma demo de X11 via Xwayland
+  (`xwayland`, `twm`, `xterm`, `x11-apps`).
+- `debian/rootfs/` e `debian/caso/`: **O Caso da Mansão Valença** e o script
+  `x11-demo` para demonstrar X11/Xorg dentro do Wayland.
+- `server.ts`: `Bun.serve` servindo `index.html`, `/unkernel.wasm`,
+  `/wland.wasm`, `/debian.erofs` e `/caso-data.ext4` (com Range requests e ETag).
+- `src/disk.ts`: disco de dados `/caso-data.ext4` com persistência Copy-on-Write
+  no IndexedDB (uma aba por vez salva; novo build invalida overlays antigos).
+- `src/wm.ts`, `src/WindowFrame.tsx` e `src/wayland.ts`: janela de fundo preto
+  minimalista com o terminal aberto por padrão e janelas Wayland reais
+  compostas sob demanda pelo `wland` (via `vsock` porta 1023 e `/dev/kwshm`).
+- `src/App.tsx`, `src/cheatsheet.ts` e `src/Cheatsheet.tsx`: barra inferior
+  enxuta com alternador de janelas, menu **Apps** (apps Linux nativos), painel
+  **Comandos** (cola com busca) e menu **Reiniciar**.
 
 ## Deploy (Docker / Dokploy)
 
 ```sh
-docker build -t mini-linux .    # ~1,5 min; precisa de rede (baixa o Ubuntu e roda o apt)
+docker build -t mini-linux .
 docker run -p 3000:3000 mini-linux
 ```
 
-O `Dockerfile` gera o disco num estágio de build e o leva compactado
-(`tar -S`, ~70 MB) para a imagem final, que o extrai na subida do container
-(o `COPY` expandiria o arquivo esparso para 1 GB). O `tar` preserva o mtime,
-então o ETag do disco é o mesmo em cada container: redeploys sem mudança no
-disco não apagam o que os alunos salvaram; um build com disco novo apaga.
-
-No Dokploy: aplicação com build por `Dockerfile`, porta 3000. O build roda a
-CLI do unkernel com `--mem 1024`, então precisa de ~1 GB de RAM livre.
+O `Dockerfile` gera os discos num estágio de build, copia `vendor/debian.erofs`
+direto (já compactado) e leva `vendor/caso-data.ext4` compactado com `tar -S`
+para a imagem final, extraindo na subida preservando o `mtime` (mantendo o ETag
+entre redeploys sem mudança no disco).
 
 ## O Caso da Mansão Valença
 
@@ -87,10 +81,6 @@ fim, `acusar <nome>`.
 | 14 | o armário do médico | `su`, `whoami` |
 | 15 | o baú do sótão | `cp`, `unzip`, `tar` |
 
-- `ubuntu/caso/gerar.ts` gera o cenário e os níveis (determinístico) no build.
-- `ubuntu/caso/preparar.sh` roda no guest: cria os suspeitos como usuários,
-  monta o baú e cifra o material de cada nível num `.zip` com a resposta do
-  nível anterior. Mesmo sendo root, não dá para pular etapas; as respostas
-  ficam só como sha256 em `/opt/caso/respostas`.
-- O progresso fica em `/root/.caso` e persiste no navegador; "Reiniciar
-  limpando o disco" recomeça o caso.
+Para demonstrar Wayland vs Xorg ao vivo: abra um app Wayland nativo
+(`galculator`, `l3afpad` ou `foot`) e a sessão X11 (`x11-demo`) pelo menu
+**Apps** na barra inferior ou direto pelo terminal.

@@ -1,0 +1,14 @@
+#!/bin/bash
+# Uma dica para o nível atual; pedir de novo mostra a segunda, mais direta.
+. /opt/caso/comum.sh
+n=$(nivel)
+[ "$n" -le $((TOTAL + 1)) ] || { echo "O caso já está encerrado."; exit 0; }
+arq="$CASO/pistas/$(nn "$n").txt"
+max=$(wc -l < "$arq")
+contador="$ESTADO/pistas-$n"
+k=$(($(cat "$contador" 2>/dev/null || echo 0) + 1))
+[ "$k" -le "$max" ] || k=$max
+echo "$k" > "$contador"
+for i in $(seq 1 "$k"); do
+	printf '%sPista %d:%s %s\n' "$Y" "$i" "$N" "$(sed -n "${i}p" "$arq")"
+done

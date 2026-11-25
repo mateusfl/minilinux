@@ -1,0 +1,48 @@
+#!/bin/bash
+# Mostra a missão do nível atual, ou relê uma missão anterior (missao <número>).
+. /opt/caso/comum.sh
+atual=$(nivel)
+
+if [ $# -ge 1 ]; then
+	alvo="$1"
+	if ! [[ "$alvo" =~ ^[0-9]+$ ]] || [ "$alvo" -lt 1 ] || [ "$alvo" -gt "$((TOTAL + 1))" ]; then
+		echo "Uso: missao [número de 1 a $TOTAL]"
+		exit 1
+	fi
+	if [ "$alvo" -gt "$atual" ]; then
+		echo "Você ainda não chegou à missão $alvo (está na $atual de $TOTAL)."
+		exit 1
+	fi
+	if [ "$alvo" -le "$TOTAL" ]; then
+		sufixo=""
+		[ "$alvo" -lt "$atual" ] && sufixo=" (concluída)"
+		titulo "Missão $alvo de $TOTAL — $(titulo_nivel "$alvo")$sufixo"
+	else
+		titulo "A acusação"
+	fi
+	cat "$CASO/missoes/$(nn "$alvo").txt"
+	if [ "$alvo" -lt "$atual" ] && [ -f "$ESTADO/descoberta-$(nn "$alvo")" ]; then
+		printf '\n%s✔ Descoberta registrada: %s%s\n' "$G" "$(cat "$ESTADO/descoberta-$(nn "$alvo")")" "$N"
+	fi
+	exit 0
+fi
+
+if [ "$atual" -gt $((TOTAL + 1)) ]; then
+	titulo "Caso encerrado"
+	echo "Você desvendou o mistério da Mansão Valença."
+	echo "Casos extras: /mansao/epilogo/desafios-extras.txt"
+	exit 0
+fi
+if [ "$atual" -le "$TOTAL" ]; then
+	titulo "Missão $atual de $TOTAL — $(titulo_nivel "$atual")"
+else
+	titulo "A acusação"
+fi
+cat "$CASO/missoes/$(nn "$atual").txt"
+if [ "$atual" -le "$TOTAL" ]; then
+	if [ -f "$CASO/verificar/$(nn "$atual").sh" ]; then
+		printf '\n%sQuando terminar, confira com: investigar     Travou? pista%s\n' "$D" "$N"
+	else
+		printf '\n%sEntregue a resposta com: investigar <resposta>     Travou? pista%s\n' "$D" "$N"
+	fi
+fi

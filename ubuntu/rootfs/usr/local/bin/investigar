@@ -1,0 +1,37 @@
+#!/bin/bash
+# Confere a resposta (ou a tarefa prática) do nível atual e libera o próximo.
+. /opt/caso/comum.sh
+n=$(nivel)
+if [ "$n" -gt "$TOTAL" ]; then
+	echo "Você já tem todas as pistas. Agora é com você: acusar <nome>"
+	exit 0
+fi
+
+verif="$CASO/verificar/$(nn "$n").sh"
+if [ -f "$verif" ]; then
+	if ! bash "$verif"; then
+		printf '\n%sComplete o que falta e rode investigar de novo (travou? pista).%s\n' "$D" "$N"
+		exit 1
+	fi
+	r="pronto"
+	registro="(concluída)"
+else
+	[ $# -ge 1 ] || { echo "Uso: investigar <resposta>"; exit 1; }
+	r=$(normaliza "$*")
+	if [ "$(hash "$r")" != "$(resposta "$n")" ]; then
+		printf '%s✘ O inspetor balança a cabeça: "%s" não confere.%s Tente de novo, ou peça uma pista.\n' "$R" "$*" "$N"
+		exit 1
+	fi
+	registro="$r"
+fi
+
+prox=$((n + 1))
+unzip -o -q -P "$r" "$CASO/pacotes/$(nn "$prox").zip" -d /
+printf '%s\n' "$registro" > "$ESTADO/descoberta-$(nn "$n")"
+echo "$prox" > "$ESTADO/nivel"
+printf '%s✔ Pista confirmada!%s ' "$G" "$N"
+if [ "$prox" -le "$TOTAL" ]; then
+	echo "Digite missao para ver a próxima ($prox de $TOTAL)."
+else
+	echo "Você reuniu todas as pistas. Digite missao."
+fi

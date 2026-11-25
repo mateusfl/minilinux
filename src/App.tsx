@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Cheatsheet } from "./Cheatsheet.tsx";
 import { boot, focusTerminal, linuxStore, restart, restartClean, send, type Phase } from "./linux.ts";
 
 const PHASE_LABEL: Record<Phase, string> = {
@@ -17,19 +18,65 @@ function formatUptime(ms: number) {
   return m ? `${m}m${String(s % 60).padStart(2, "0")}s` : `${s}s`;
 }
 
+/** O painel de comandos fica como a pessoa deixou (só uma conveniência: pode falhar). */
+const COLA_KEY = "mini-linux:cola";
+const lerCola = () => {
+  try {
+    return localStorage.getItem(COLA_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const salvarCola = (aberta: boolean) => {
+  try {
+    localStorage.setItem(COLA_KEY, aberta ? "1" : "0");
+  } catch {}
+};
+
 export function App() {
   const termRef = useRef<HTMLDivElement>(null);
+  const [cola, setCola] = useState(lerCola);
+  const s = useSyncExternalStore(linuxStore.subscribe, linuxStore.get);
 
   useEffect(() => {
     if (termRef.current) void boot(termRef.current);
   }, []);
 
+  const toggleCola = (aberta = !cola) => {
+    setCola(aberta);
+    salvarCola(aberta);
+    if (!aberta) focusTerminal();
+  };
+
   return (
     <div className="app">
-      <main className="stage" onClick={focusTerminal}>
-        <div ref={termRef} className="term" />
-      </main>
-      <Bar />
+      <div className="workspace">
+        {/* O terminal se ajusta à largura que sobra: o guest recebe o novo tamanho. */}
+        <main className="stage" onClick={focusTerminal}>
+          <div ref={termRef} className="term" />
+          {s.unsupported && <UnsupportedNotice problems={s.unsupported} />}
+        </main>
+        {cola && <Cheatsheet onClose={() => toggleCola(false)} />}
+      </div>
+      <Bar cola={cola} onToggleCola={() => toggleCola()} />
+    </div>
+  );
+}
+
+function UnsupportedNotice({ problems }: { problems: string[] }) {
+  return (
+    <div className="unsupported" role="alert">
+      <div className="unsupported-card">
+        <h2>Navegador sem suporte ao mini-linux</h2>
+        <p>
+          Este ambiente roda um Ubuntu real em WebAssembly e precisa de um recurso recente do navegador (<b>JSPI</b>).
+        </p>
+        <p>
+          Abra esta página em um navegador atualizado: <b>Google Chrome</b> ou <b>Microsoft Edge</b> (137+),{" "}
+          <b>Firefox</b> (153+) ou <b>Safari</b> (27+).
+        </p>
+        <p className="unsupported-detail">Detalhes técnicos: {problems.join(" · ")}</p>
+      </div>
     </div>
   );
 }
@@ -44,10 +91,11 @@ const ClearIcon = () => <Icon><path d="M4 6h16M4 12h10M4 18h6" /><path d="m16 16
 const PowerIcon = () => <Icon><path d="M12 3v9" /><path d="M6.3 7.5a8 8 0 1 0 11.4 0" /></Icon>;
 const RestartIcon = () => <Icon><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></Icon>;
 const ChevronIcon = () => <Icon><path d="m6 15 6-6 6 6" /></Icon>;
+const BookIcon = () => <Icon><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 19V5M8 7h7M8 11h5" /></Icon>;
 const TrashIcon = () => <Icon><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></Icon>;
 
-function Button({ icon, children, title, disabled, onClick }: {
-  icon: ReactNode; children: ReactNode; title: string; disabled?: boolean; onClick: () => void;
+function Button({ icon, children, title, disabled, pressed, onClick }: {
+  icon: ReactNode; children: ReactNode; title: string; disabled?: boolean; pressed?: boolean; onClick: () => void;
 }) {
   return (
     <button
@@ -55,6 +103,7 @@ function Button({ icon, children, title, disabled, onClick }: {
       className="btn"
       title={title}
       disabled={disabled}
+      aria-pressed={pressed}
       // Clique de mouse não deve tirar o foco do terminal.
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => {
@@ -68,7 +117,7 @@ function Button({ icon, children, title, disabled, onClick }: {
   );
 }
 
-function Bar() {
+function Bar({ cola, onToggleCola }: { cola: boolean; onToggleCola: () => void }) {
   const s = useSyncExternalStore(linuxStore.subscribe, linuxStore.get);
   const running = s.phase === "running";
 
@@ -98,6 +147,9 @@ function Bar() {
       )}
 
       <div className="actions">
+        <Button icon={<BookIcon />} title="Mostrar ou esconder a cola de comandos" pressed={cola} onClick={onToggleCola}>
+          Comandos
+        </Button>
         <Button icon={<ClearIcon />} title="Limpar a tela (Ctrl-L)" disabled={!running} onClick={() => send("\x0c")}>
           Limpar
         </Button>

@@ -22,9 +22,20 @@ export interface LinuxState {
   diskNotice: string;
   /** Esta aba pode apagar o disco salvo (não está aberto em outra aba). */
   canReset: boolean;
+  /** Motivos pelos quais o navegador não suporta o ambiente (ex.: sem JSPI). */
+  unsupported: string[] | null;
 }
 
-let state: LinuxState = { phase: "idle", detail: "", memoryMiB: 0, uptimeMs: 0, persistent: null, diskNotice: "", canReset: false };
+let state: LinuxState = {
+  phase: "idle",
+  detail: "",
+  memoryMiB: 0,
+  uptimeMs: 0,
+  persistent: null,
+  diskNotice: "",
+  canReset: false,
+  unsupported: null,
+};
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<LinuxState>) {
@@ -127,7 +138,10 @@ export async function boot(el: HTMLElement) {
 
   try {
     const support = await checkSupport();
-    if (!support.ok) throw new Error(`Navegador sem suporte: ${support.problems.join("; ")}`);
+    if (!support.ok) {
+      set({ phase: "error", detail: "Navegador sem suporte", unsupported: support.problems });
+      return;
+    }
 
     // O disco do Ubuntu (vendor/ubuntu.ext4), lido sob demanda, com as
     // mudanças salvas no IndexedDB (disk.ts).

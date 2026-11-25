@@ -1,0 +1,25 @@
+#!/bin/bash
+# A acusação final: só depois de todas as pistas.
+. /opt/caso/comum.sh
+[ $# -ge 1 ] || { echo "Uso: acusar <nome>"; exit 1; }
+n=$(nivel)
+if [ "$n" -le "$TOTAL" ]; then
+	echo "Ainda faltam pistas: você está na missão $n de $TOTAL. Digite missao."
+	exit 1
+fi
+nome=$(normaliza "$*")
+h=$(hash "$nome")
+if [ ! -f "$CASO/acusacao/$h.txt" ]; then
+	echo "\"$*\" não é um dos suspeitos: clotilde, benedito, helena, augusto ou rufino."
+	exit 1
+fi
+echo
+if [ "$h" = "$(resposta $((TOTAL + 1)))" ]; then
+	cat "$CASO/acusacao/$h.txt"
+	echo $((TOTAL + 2)) > "$ESTADO/nivel"
+else
+	printf '%sO inspetor discorda:%s\n' "$R" "$N"
+	cat "$CASO/acusacao/$h.txt"
+	echo
+	echo "Reveja suas pistas (relembrar) e tente de novo."
+fi

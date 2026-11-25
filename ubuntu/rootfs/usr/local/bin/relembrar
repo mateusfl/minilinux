@@ -1,0 +1,30 @@
+#!/bin/bash
+# Lista as pistas já descobertas, ou relê uma missão específica (relembrar <número>).
+. /opt/caso/comum.sh
+
+if [ $# -ge 1 ]; then
+	exec /usr/local/bin/missao "$1"
+fi
+
+atual=$(nivel)
+if [ "$atual" -le 1 ]; then
+	echo "Você ainda não concluiu nenhuma missão. Digite missao para começar."
+	exit 0
+fi
+
+ultimo=$((atual - 1))
+[ "$ultimo" -le "$TOTAL" ] || ultimo=$TOTAL
+
+titulo "Pistas já descobertas ($ultimo de $TOTAL)"
+for i in $(seq 1 "$ultimo"); do
+	id=$(nn "$i")
+	t=$(titulo_nivel "$i")
+	d=$(cat "$ESTADO/descoberta-$id" 2>/dev/null || echo "✓")
+	# Alinha contando caracteres UTF-8 (printf %-Ns conta bytes e desalinharia com acentos).
+	pad=$((36 - ${#t}))
+	[ "$pad" -lt 2 ] && pad=2
+	pontos=$(printf '%*s' "$pad" '' | tr ' ' '.')
+	printf '  %s%s%s  %s %s%s%s %s%s%s\n' "$B" "$id" "$N" "$t" "$D" "$pontos" "$N" "$G" "$d" "$N"
+done
+printf '\n%sPara reler uma missão: relembrar <número>   (ex.: relembrar 1)%s\n' "$D" "$N"
+printf '%sSuas anotações pessoais: nano ~/caderno.txt%s\n' "$D" "$N"

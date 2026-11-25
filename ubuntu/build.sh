@@ -120,7 +120,7 @@ kw-net
 printf '\033[H\033[2J\033[3J'
 printf '\033[1mBem-vindo ao mini-linux!\033[0m\n'
 echo "Você está usando o $PRETTY_NAME ($(uname -m)), rodando direto no seu navegador."
-printf 'Digite \033[1mcat README\033[0m para começar.\n\n'
+printf 'Um crime aconteceu na Mansão Valença. Digite \033[1mmissao\033[0m para começar.\n\n'
 action=0x4321fedc   # LINUX_REBOOT_CMD_POWER_OFF
 trap 'action=0x4321fedc; stop=1' USR1
 trap 'action=0x01234567; stop=1' USR2   # LINUX_REBOOT_CMD_RESTART
@@ -191,6 +191,11 @@ cp -a "$root/ubuntu/rootfs/." "$stage/"
 # O instalador de pacotes, executado no guest depois que o disco existir.
 mkdir -p "$stage/var/tmp/mini-linux"
 cp "$root/ubuntu/packages.txt" "$root/ubuntu/install-packages.sh" "$stage/var/tmp/mini-linux/"
+
+# O Caso da Mansão Valença: o cenário e os níveis (ubuntu/caso/gerar.ts); o
+# empacotamento cifrado roda no guest (ubuntu/caso/preparar.sh).
+bun "$root/ubuntu/caso/gerar.ts" "$stage"
+cp "$root/ubuntu/caso/preparar.sh" "$stage/var/tmp/mini-linux/caso/"
 
 # --- image ------------------------------------------------------------------
 img="$out/ubuntu.ext4"

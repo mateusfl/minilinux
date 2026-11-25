@@ -31,4 +31,7 @@ apt install -y --reinstall --no-install-recommends coreutils findutils grep sed 
 # Sem índices nem .deb no disco: a imagem fica menor e o browser baixa menos.
 apt-get clean
 rm -rf /var/lib/apt/lists/*
+# O jogo (ubuntu/caso/preparar.sh) precisa do zip, recém-instalado.
+bash "$dir/caso/preparar.sh"
+
 echo "mini-linux: pacotes instalados: $pkgs"
